@@ -56,7 +56,8 @@ class _AvisoExpandableItemState extends State<AvisoExpandableItem> {
         fontFamily: 'Inter',
         fontSize: 13,
         fontWeight: FontWeight.w400,
-        color: isDarkMode(context) ? Colors.grey[300]! : const Color(0xFF667085),
+        color:
+            isDarkMode(context) ? Colors.grey[300]! : const Color(0xFF667085),
       );
 
   TextStyle _tsCaption(BuildContext context) => TextStyle(
@@ -68,7 +69,7 @@ class _AvisoExpandableItemState extends State<AvisoExpandableItem> {
 
   Future<void> _fetchDetalhes() async {
     if (_avisoDetalhes != null) return;
-    
+
     setState(() {
       _isLoading = true;
     });
@@ -79,7 +80,7 @@ class _AvisoExpandableItemState extends State<AvisoExpandableItem> {
       final avisoId = widget.avisoInicial['aviso_id'];
 
       final response = await http.post(
-        Uri.parse('https://socialh.conectcon.net.br/pt-br/avisolist'),
+        Uri.parse('https://social.conectcon.net.br/pt-br/avisolist'),
         headers: headers,
         body: jsonEncode({'aviso_id': avisoId, 'condominio_id': condominioId}),
       );
@@ -113,9 +114,9 @@ class _AvisoExpandableItemState extends State<AvisoExpandableItem> {
     String urlCompleta = url;
     if (!url.startsWith('http://') && !url.startsWith('https://')) {
       if (url.startsWith('/')) {
-        urlCompleta = 'https://socialh.conectcon.net.br$url';
+        urlCompleta = 'https://social.conectcon.net.br$url';
       } else {
-        urlCompleta = 'https://socialh.conectcon.net.br/$url';
+        urlCompleta = 'https://social.conectcon.net.br/$url';
       }
     }
 
@@ -141,8 +142,10 @@ class _AvisoExpandableItemState extends State<AvisoExpandableItem> {
       );
     }
 
-    final imgRegex = RegExp(r'<img[^>]+src="([^"]+)"[^>]*>', caseSensitive: false);
-    final iframeRegex = RegExp(r'<iframe[^>]+src="([^"]+)"[^>]*>', caseSensitive: false);
+    final imgRegex =
+        RegExp(r'<img[^>]+src="([^"]+)"[^>]*>', caseSensitive: false);
+    final iframeRegex =
+        RegExp(r'<iframe[^>]+src="([^"]+)"[^>]*>', caseSensitive: false);
 
     final imgMatches = imgRegex.allMatches(textoHtml);
     final iframeMatches = iframeRegex.allMatches(textoHtml);
@@ -156,23 +159,21 @@ class _AvisoExpandableItemState extends State<AvisoExpandableItem> {
         if (src.startsWith('//')) {
           finalSrc = 'https:$src';
         } else if (src.startsWith('/')) {
-          finalSrc = 'https://socialh.conectcon.net.br$src';
+          finalSrc = 'https://social.conectcon.net.br$src';
         }
-        
-        mediaWidgets.add(
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.network(
-                finalSrc,
-                width: double.infinity,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) => const SizedBox(),
-              ),
+
+        mediaWidgets.add(Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8.0),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.network(
+              finalSrc,
+              width: double.infinity,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) => const SizedBox(),
             ),
-          )
-        );
+          ),
+        ));
       }
     }
 
@@ -185,58 +186,62 @@ class _AvisoExpandableItemState extends State<AvisoExpandableItem> {
         }
 
         if (finalSrc.contains('youtube.com') || finalSrc.contains('youtu.be')) {
-          final RegExp videoIdRegex = RegExp(r'(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})', caseSensitive: false);
+          final RegExp videoIdRegex = RegExp(
+              r'(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})',
+              caseSensitive: false);
           final idMatch = videoIdRegex.firstMatch(finalSrc);
           if (idMatch != null) {
             final videoId = idMatch.group(1);
-            final thumbnailUrl = 'https://img.youtube.com/vi/$videoId/hqdefault.jpg';
-            
-            mediaWidgets.add(
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12.0),
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTap: () => _abrirUrl(finalSrc),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.network(
-                            thumbnailUrl,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => Container(
-                              height: 200,
-                              color: Colors.black12,
-                              child: const Center(child: Icon(Icons.video_library, size: 50)),
-                            ),
+            final thumbnailUrl =
+                'https://img.youtube.com/vi/$videoId/hqdefault.jpg';
+
+            mediaWidgets.add(Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12.0),
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: () => _abrirUrl(finalSrc),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.network(
+                          thumbnailUrl,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                            height: 200,
+                            color: Colors.black12,
+                            child: const Center(
+                                child: Icon(Icons.video_library, size: 50)),
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: const BoxDecoration(
-                            color: Colors.black54,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.play_arrow,
-                            color: Colors.white,
-                            size: 50,
-                          ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: const BoxDecoration(
+                          color: Colors.black54,
+                          shape: BoxShape.circle,
                         ),
-                      ],
-                    ),
+                        child: const Icon(
+                          Icons.play_arrow,
+                          color: Colors.white,
+                          size: 50,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              )
-            );
+              ),
+            ));
           } else {
-             mediaWidgets.add(_buildGenericLink(finalSrc, "Abrir vídeo"));
+            mediaWidgets.add(_buildGenericLink(finalSrc, "Abrir vídeo"));
           }
         } else {
-          mediaWidgets.add(_buildGenericLink(finalSrc, "Abrir conteúdo externo"));
+          mediaWidgets
+              .add(_buildGenericLink(finalSrc, "Abrir conteúdo externo"));
         }
       }
     }
@@ -380,7 +385,8 @@ class _AvisoExpandableItemState extends State<AvisoExpandableItem> {
                     child: Text(
                       titulo,
                       style: _tsTitle(context).copyWith(
-                        color: isDestaque ? Colors.orange : getTextColor(context),
+                        color:
+                            isDestaque ? Colors.orange : getTextColor(context),
                       ),
                       maxLines: _isExpanded ? null : 2,
                       overflow: _isExpanded ? null : TextOverflow.ellipsis,
@@ -389,7 +395,8 @@ class _AvisoExpandableItemState extends State<AvisoExpandableItem> {
                   if (isDestaque)
                     Container(
                       margin: const EdgeInsets.only(left: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         color: Colors.orange,
                         borderRadius: BorderRadius.circular(4),

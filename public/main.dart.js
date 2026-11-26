@@ -35925,7 +35925,7 @@ aNj:function aNj(a,b){this.a=a
 this.b=b},
 aNp:function aNp(a){this.a=a},
 aNi:function aNi(a){this.a=a},
-bc5(){var s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d="https://socialh.conectcon.net.br/usa",c="https://socialh.conectcon.net.br/pt-br",b="https://social.conectcon.net.br/usa",a="https://social.conectcon.net.br/pt-br",a0="https://gate.conectcon.net.br/usa",a1="https://gate.conectcon.net.br/pt-br",a2=$.h6==="en",a3=a2?d:c,a4=a2?d:c
+bc5(){var s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d="https://social.conectcon.net.br/usa",c="https://social.conectcon.net.br/pt-br",b="https://social.conectcon.net.br/usa",a="https://social.conectcon.net.br/pt-br",a0="https://gate.conectcon.net.br/usa",a1="https://gate.conectcon.net.br/pt-br",a2=$.h6==="en",a3=a2?d:c,a4=a2?d:c
 a2=a2?d:c
 s=t.N
 a2=A.R(["login",a3+"/auth","createSession",a4+"/createsessao/","deleteSession",a2+"/deletesessao"],s,s)
@@ -140090,7 +140090,7 @@ l=A.ak(J.d(m.a,"tokensessao_txt"))
 k=l!=null&&l.length!==0?A.b5(l):""
 if(J.aF(k)===0){q=A.B(t.N,t.z)
 s=1
-break}j=A.by("https://socialh.conectcon.net.br/pt-br/usuariodiasemana?usuario_id="+B.f.j(a))
+break}j=A.by("https://social.conectcon.net.br/pt-br/usuariodiasemana?usuario_id="+B.f.j(a))
 e=t.N
 s=8
 return A.p(A.ch(j,null,A.R(["Accept","application/json","Authorization","Bearer "+A.k(k)],e,e)),$async$AU)

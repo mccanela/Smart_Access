@@ -2,10 +2,14 @@ part of '../dashboard.dart';
 
 class RangeCalendarDialog extends StatefulWidget {
   final Function(DateTime startDate, DateTime endDate) onRangeSelected;
+  final DateTime? initialStartDate;
+  final DateTime? initialEndDate;
 
   const RangeCalendarDialog({
     super.key,
     required this.onRangeSelected,
+    this.initialStartDate,
+    this.initialEndDate,
   });
 
   @override
@@ -22,10 +26,14 @@ class _RangeCalendarDialogState extends State<RangeCalendarDialog> {
   void initState() {
     super.initState();
     final today = DateTime.now();
+    final start = widget.initialStartDate ?? today;
+    var end = widget.initialEndDate ?? start;
+    if (end.isBefore(start)) end = start;
     selectedRange = DateTimeRange(
-      start: DateTime(today.year, today.month, today.day),
-      end: DateTime(today.year, today.month, today.day),
+      start: DateTime(start.year, start.month, start.day),
+      end: DateTime(end.year, end.month, end.day),
     );
+    _focusedDay = DateTime(start.year, start.month);
   }
 
   @override

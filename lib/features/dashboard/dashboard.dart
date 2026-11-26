@@ -230,6 +230,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final Set<String> _loadingActionKeys = {};
   // Cache para evitar que a API seja chamada a cada setState
   final Map<String, Future<dynamic>> _statusConvidadosCache = {};
+  int _tabPassagensHistorico = 0; // 0: Passagens, 1: Histórico
 
   Future<void> _buscarHistoricoModal(
       void Function(void Function()) setPanelState) async {
@@ -471,78 +472,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           },
         );
       }),
-    );
-  }
-
-  Widget? _buildContador(
-    BuildContext context, {
-    required int currentLength,
-    required int? maxLength,
-    required bool isFocused,
-  }) {
-    if (maxLength == null) return null;
-
-    // Mesmo comportamento visual do CharacterCounterField:
-    // - Só mostra quando o campo está focado
-    if (!isFocused) return const SizedBox.shrink();
-
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Text(
-        '$currentLength/$maxLength',
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: currentLength > maxLength * 0.9
-              ? Colors.orange
-              : (isDark ? Colors.grey[400] : const Color(0xFF6B7280)),
-        ),
-      ),
-    );
-  }
-
-  Widget _miniButton({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onPressed,
-  }) {
-    return InkWell(
-      onTap: onPressed,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        height: 32,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.3),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: Colors.white, size: 16),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                letterSpacing: -0.2,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1917,7 +1846,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (condominioId == 0) return;
 
       final url =
-          Uri.parse(ApiConfig.getEndpoint('condominio', 'equipamentolist'));
+          Uri.parse(ApiConfig.getEndpoint('equipamento', 'equipamentolist'));
 
       final response = await http.post(
         url,
@@ -1931,7 +1860,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         // Verifica o campo 'botoeira' conforme sua instrução
-        final list = data['data']?['botoeira'] as List?;
+        final list = data['data']?['botoeiras'] as List?;
 
         if (mounted) {
           setState(() {
@@ -1942,6 +1871,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } catch (e) {
       print('Erro ao verificar botoeiras: $e');
     }
+
+    print('_hasBotoeiras: $_hasBotoeiras');
   }
 
   // Buffer para acumular dados do SignalR durante debounce
@@ -2375,8 +2306,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               totalPages: 3,
             ),
           // Botoeiras FAB integrado na Stack
+          /*
           if (_hasBotoeiras)
             EquipamentosFAB(fabLeftPosition: _computeFabLeft()),
+            */
         ],
       ),
     );
@@ -2968,24 +2901,271 @@ class _DashboardScreenState extends State<DashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SegmentedTabBar(
-                labels: const ['Passagens'],
-                tooltips: const ['Passagem de usuários'],
-                selected: 0,
-                //hasFocus: _grupoEmFoco == 'Passagens',
+                labels: const ['Passagens', 'Histórico'],
+                tooltips: const [
+                  'Passagens recentes',
+                  'Histórico de passagens'
+                ],
+                selected: _tabPassagensHistorico,
                 hasFocus: false,
-                onChanged: (_) {
+                onChanged: (i) {
                   setState(() {
+                    _tabPassagensHistorico = i;
                     _grupoEmFoco = 'Passagens';
+
+                    // Limpar filtros ao trocar de aba, se desejar
+                    if (i == 1 && _historicoFiltradoModal.isEmpty) {
+                      // Opcional: Já iniciar uma busca de hoje ao abrir a aba
+                    }
                   });
                 },
                 color: CupertinoColorsService.tabBar2, // Azul padrão
               ),
               const SizedBox(height: 12),
-              _passagensHistoricoContent(),
+
+              // Exibe Recentes ou Filtro de Histórico baseado na tab selecionada
+              Expanded(
+                child: _tabPassagensHistorico == 0
+                    ? _passagensRecentesContent()
+                    : _historicoTabContent(),
+              ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  // Conteúdo da Tab 0: Apenas a lista ao vivo (removido o botão antigo)
+  Widget _passagensRecentesContent() {
+    return _loadingPassagens
+        ? const Center(child: CircularProgressIndicator())
+        : _passagens.isEmpty
+            ? const Center(child: Text('Nenhuma passagem recente.'))
+            : ListView.separated(
+                key: const ValueKey('lista_passagens_recentes'),
+                itemCount: _passagens.length,
+                separatorBuilder: (_, __) => const SizedBox.shrink(),
+                itemBuilder: (context, index) {
+                  final passagem = _passagens[index];
+                  return _buildPassagemCard(passagem, index);
+                },
+              );
+  }
+
+  Widget _historicoTabContent() {
+    return Column(
+      children: [
+        FilterTab(
+          title: 'Filtros de Passagens',
+          themeColor: CupertinoColorsService.tabBar2, // Azul
+          icon: Icons.history,
+          initiallyExpanded: false,
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: CharacterCounterField(
+                      controller: _filtroDocumentoModalController,
+                      labelText: 'Documento',
+                      maxLength: 14,
+                      decoration:
+                          inputDecorationPadrao(context, hintText: 'Documento'),
+                      onSubmitted: (_) {
+                        _buscarHistoricoModal((fn) => setState(fn));
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: LayoutBuilder(builder: (context, constraints) {
+                      return Stack(
+                        alignment: Alignment.centerRight,
+                        children: [
+                          buildStandardAutocomplete<Map<String, dynamic>>(
+                            key: const ValueKey(
+                                'filtro_unidade_historico_inline'),
+                            context: context,
+                            labelText: 'Unidade',
+                            items: _unidadesList,
+                            itemAsString: (option) =>
+                                unidadeLabelComMorador(option),
+                            selectedItem: _selectedUnidadeModal,
+                            onSelected: (value) {
+                              setState(() {
+                                _selectedUnidadeModal = value;
+                                _filtroAptoIdModal = value != null
+                                    ? (_convertToValidId(value['apto_id']) ??
+                                        _convertToValidId(value['id']))
+                                    : null;
+                              });
+                            },
+                            constraints: constraints,
+                          ),
+                        ],
+                      );
+                    }),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: CharacterCounterField(
+                      controller: _filtroNomeModalController,
+                      labelText: 'Nome e Sobrenome',
+                      maxLength: 50,
+                      decoration: inputDecorationPadrao(context,
+                          hintText: 'Nome e Sobrenome'),
+                      onSubmitted: (_) {
+                        _buscarHistoricoModal((fn) => setState(fn));
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: CharacterCounterField(
+                      controller: _filtroPlacaModalController,
+                      labelText: 'Placa',
+                      maxLength: 7,
+                      decoration:
+                          inputDecorationPadrao(context, hintText: 'Placa'),
+                      onSubmitted: (_) {
+                        _buscarHistoricoModal((fn) => setState(fn));
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+// Substitua a chamada antiga do _buildPeriodFilter por este bloco:
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  InkWell(
+                    onTap: () {
+                      final hoje = DateTime.now();
+                      setState(() {
+                        _filtroDataInicioModal = hoje;
+                        _filtroDataFimModal = hoje;
+                      });
+                      // Dispara a busca automaticamente ao clicar em Hoje
+                      _buscarHistoricoModal((fn) => setState(fn));
+                    },
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      height: 38,
+                      width: 60,
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      decoration: BoxDecoration(
+                        color: CupertinoColorsService
+                            .tabBar2, // Azul da aba Histórico
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: CupertinoColorsService.tabBar2.withOpacity(0),
+                        ),
+                      ),
+                      child: const Text(
+                        'Hoje',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildPeriodFilter(
+                      context: context,
+                      startDate: _filtroDataInicioModal,
+                      endDate: _filtroDataFimModal,
+                      onStartDateChanged: (date) {
+                        setState(() => _filtroDataInicioModal = date);
+                      },
+                      onEndDateChanged: (date) {
+                        setState(() => _filtroDataFimModal = date);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TransparentIconGroup([
+                    IconActionData(
+                      icon: Symbols.ink_eraser,
+                      tooltip: 'Limpar filtros',
+                      color: IconColors.delete(context),
+                      onPressed: () {
+                        setState(() {
+                          _filtroNomeModalController.clear();
+                          _filtroDocumentoModalController.clear();
+                          _filtroPlacaModalController.clear();
+                          _selectedUnidadeModal = null;
+                          _filtroAptoIdModal = null;
+                          _filtroDataInicioModal = null;
+                          _filtroDataFimModal = null;
+                          _historicoFiltradoModal.clear();
+                        });
+                      },
+                    ),
+                    IconActionData(
+                      icon: Symbols.search,
+                      tooltip: 'Pesquisar passagens',
+                      color: IconColors.search(context),
+                      isLoading: _loadingModal,
+                      onPressed: () {
+                        _buscarHistoricoModal((fn) => setState(fn));
+                      },
+                    ),
+                  ]),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: _loadingModal
+              ? const Center(child: CircularProgressIndicator())
+              : _historicoFiltradoModal.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.search_off,
+                              size: 48, color: Colors.grey.shade400),
+                          const SizedBox(height: 16),
+                          Text('Nenhum resultado encontrado.',
+                              style: TextStyle(color: Colors.grey.shade500)),
+                        ],
+                      ),
+                    )
+                  : ListView.separated(
+                      key: const ValueKey('lista_historico_inline'),
+                      itemCount: _historicoFiltradoModal.length,
+                      separatorBuilder: (_, __) => const SizedBox.shrink(),
+                      itemBuilder: (context, index) {
+                        return _buildPassagemCard(
+                            _historicoFiltradoModal[index], index,
+                            isModal: false // Agora faz parte da tela principal
+                            );
+                      },
+                    ),
+        ),
+      ],
     );
   }
 
@@ -3776,7 +3956,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
 
       if (dadosAtualizados != null) {
-        convidado.addAll(dadosAtualizados);
+        // Não sobrescreve o estado de movimentação (entrada/saída): a API
+        // convidadolist pode devolver esses campos vazios/desatualizados e
+        // isso fazia o botão voltar para "Entrada" após registrar a entrada.
+        const camposMovimentacao = {
+          'entrada',
+          'dt_entrada',
+          'saida',
+          'dt_saida'
+        };
+        dadosAtualizados.forEach((k, v) {
+          if (!camposMovimentacao.contains(k)) convidado[k] = v;
+        });
       }
       final objetoAcao = convidado; // Mantém a referência
 
@@ -3822,10 +4013,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
 
       // 👇 AGORA LÊ DIRETO DO OBJETO, SEM PRECISAR DE FUTUREBUILDER!
+      String primeiroPreenchido(List<dynamic> valores) {
+        for (final v in valores) {
+          final s = v?.toString().trim() ?? '';
+          if (s.isNotEmpty && s.toLowerCase() != 'null') return s;
+        }
+        return '';
+      }
+
       String entradaStr =
-          (objetoAcao['dt_entrada'] ?? objetoAcao['entrada'] ?? '').toString();
+          primeiroPreenchido([objetoAcao['dt_entrada'], objetoAcao['entrada']]);
       String saidaStr =
-          (objetoAcao['dt_saida'] ?? objetoAcao['saida'] ?? '').toString();
+          primeiroPreenchido([objetoAcao['dt_saida'], objetoAcao['saida']]);
 
       bool jaDeuEntrada = entradaStr.isNotEmpty;
       bool jaDeuSaida = saidaStr.isNotEmpty;
@@ -3899,6 +4098,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     context: context,
                     title: 'Sucesso',
                     message: 'Saída registrada!');
+                final agora = DateTime.now();
+                final dataSaida =
+                    '${agora.day.toString().padLeft(2, '0')}/${agora.month.toString().padLeft(2, '0')}/${agora.year} ${agora.hour.toString().padLeft(2, '0')}:${agora.minute.toString().padLeft(2, '0')}:${agora.second.toString().padLeft(2, '0')}';
+                setState(() {
+                  objetoAcao['saida'] = dataSaida;
+                  objetoAcao['dt_saida'] = dataSaida;
+                });
                 final convidados = await ConvidadosApi.ConvidadosList(rId);
 
                 setState(() {
@@ -4375,7 +4581,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         keyboardType: TextInputType.number,
 
                         // 👇 A SOLUÇÃO: Use apenas enabled: false para bloquear totalmente o campo
-                        enabled: false,
+                        enabled: _isNovoUsuario,
 
                         decoration: _getInputDecoration(
                           context,
@@ -4546,7 +4752,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               controller: _documentoController,
                               maxLength: 18,
                               labelText: 'Documento',
-                              enabled: false,
+                              enabled: _isNovoUsuario,
                               focusNode: _documentoFocusNode,
                               keyboardType: TextInputType.number,
                               inputFormatters: [
@@ -5047,6 +5253,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 context: context,
                                 key: const ValueKey('form_entrada_vaga'),
                                 labelText: 'Vaga',
+                                maxLength: 8,
                                 items: _vagasAvulsoList,
                                 itemAsString: (v) {
                                   final txt = (v['vaga_txt'] ??
@@ -5079,6 +5286,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 context: context,
                                 labelText: 'Crachá',
                                 items: _crachasList,
+                                maxLength: 8,
                                 itemAsString: (c) {
                                   final titulo = (c['titulo_txt'] ??
                                           c['nome'] ??
@@ -5120,6 +5328,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   context: context,
                                   labelText: 'Vaga',
                                   items: _vagasAvulsoList,
+                                  maxLength: 8,
                                   itemAsString: (v) {
                                     final txt = (v['vaga_txt'] ??
                                             v['vaga'] ??
@@ -5153,6 +5362,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   context: context,
                                   key: const ValueKey('form_entrada_cracha'),
                                   labelText: 'Crachá',
+                                  maxLength: 8,
                                   items: _crachasList,
                                   itemAsString: (c) {
                                     final titulo = (c['titulo_txt'] ??
@@ -5812,7 +6022,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               title: 'Filtros para registrar saídas avulsas.',
               themeColor: CupertinoColorsService.tabBar1,
               icon: Icons.tune,
-              initiallyExpanded: true,
+              initiallyExpanded: false,
               content: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -8136,7 +8346,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       title: 'Filtros de Vagas',
       themeColor: CupertinoColors.systemIndigo, // Roxo da aba Unidades
       icon: Icons.tune,
-      initiallyExpanded: true,
+      initiallyExpanded: false,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -8215,7 +8425,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       title: 'Filtros de Unidades',
       themeColor: CupertinoColors.systemIndigo, // Cor roxa da aba Unidades
       icon: Icons.tune,
-      initiallyExpanded: true,
+      initiallyExpanded: false,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -10488,7 +10698,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 'Agendamento';
             map['reserva_dt_ini'] = resData['dt_ini'] ?? '';
             map['reserva_dt_fim'] = resData['dt_fim'] ?? '';
-            print(' Convidado completo obtido: ${map['nome']}');
+            if (map['foto'] == 'MHg4OQ==') {
+              map['foto'] = null;
+            }
             return map;
           } else {
             print(
@@ -11542,6 +11754,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           final saidaStr = (convidado['dt_saida'] ?? '').toString();
           final jaDeuEntrada = entradaStr.isNotEmpty;
           final jaDeuSaida = saidaStr.isNotEmpty;
+
+          if (convidado['dt_entrada'] == 'MHg4OQ==') {
+            convidado['dt_entrada'] = null;
+          }
 
           print('[DEBUG] Verificando status do convidado único:');
           print('[DEBUG] entradaStr: "$entradaStr"');
@@ -13631,7 +13847,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final photoDataUrl = await showDialog<String>(
         context: globalContext,
         barrierColor: Colors.black.withValues(alpha: 0.5),
-        builder: (context) => const FacialCaptureModal(isFrontal: false),
+        builder: (context) => FacialCaptureModal(
+          isFrontal: false,
+          pessoaCadastroId:
+              _convertToValidId(_cadastroAvulso?['pessoacadastro_id']),
+        ),
       );
 
       if (photoDataUrl != null && photoDataUrl.isNotEmpty) {
@@ -13675,7 +13895,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final photoDataUrl = await showDialog<String>(
         context: globalContext,
         barrierColor: Colors.black.withValues(alpha: 0.5),
-        builder: (context) => const FacialCaptureModal(isFrontal: false),
+        builder: (context) => FacialCaptureModal(
+          isFrontal: false,
+          pessoaCadastroId:
+              _convertToValidId(_cadastroAvulso?['pessoacadastro_id']),
+        ),
       );
 
       if (photoDataUrl != null && photoDataUrl.isNotEmpty) {
@@ -14122,8 +14346,72 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // Componente reutilizável para filtro de período (datas)
   Widget _buildPeriodFilter({
+    required BuildContext context,
+    required DateTime? startDate,
+    required DateTime? endDate,
+    required ValueChanged<DateTime?> onStartDateChanged,
+    required ValueChanged<DateTime?> onEndDateChanged,
+    String hintText = 'Período',
+    bool temErro = false,
+  }) {
+    final bool hasDates = startDate != null && endDate != null;
+
+    return InkWell(
+      onTap: () async {
+        // Abre o calendário modal passando a função de callback exigida
+        await showDialog(
+          context: context,
+          builder: (context) => RangeCalendarDialog(
+            initialStartDate: startDate,
+            initialEndDate: endDate,
+            onRangeSelected: (DateTime start, DateTime end) {
+              onStartDateChanged(start);
+              onEndDateChanged(end);
+            },
+          ),
+        );
+      },
+      borderRadius: BorderRadius.circular(8),
+      child: InputDecorator(
+        decoration: _getInputDecorationComErro(
+          context,
+          hintText,
+          'periodo_filtro',
+          temErro,
+        ).copyWith(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          // Exibe o "X" para limpar se houver data, senão exibe o calendário
+          suffixIcon: hasDates
+              ? IconButton(
+                  icon: const Icon(Icons.close,
+                      size: 20, color: CupertinoColors.systemRed),
+                  onPressed: () {
+                    onStartDateChanged(null);
+                    onEndDateChanged(null);
+                  },
+                )
+              : Icon(Icons.calendar_month,
+                  size: 20, color: getSecondaryTextColor(context)),
+        ),
+        child: Text(
+          hasDates
+              ? '${DateFormat('dd/MM/yyyy').format(startDate!)} até ${DateFormat('dd/MM/yyyy').format(endDate!)}'
+              : hintText,
+          style: TextStyle(
+            fontSize: 16,
+            color: hasDates
+                ? getTextColor(context)
+                : getSecondaryTextColor(context),
+          ),
+        ),
+      ),
+    );
+  }
+  // Componente reutilizável para filtro de período (datas)
+
+  Widget _buildPeriodFilter_Old({
     required BuildContext context,
     required DateTime? startDate,
     required DateTime? endDate,
@@ -14917,7 +15205,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
       // URL atualizada para unidadefoto (POST)
       final url = Uri.parse(
-          'https://socialh.conectcon.net.br/pt-br/unidadefoto?id=$userId&tipo=USU');
+          'https://social.conectcon.net.br/pt-br/unidadefoto?id=$userId&tipo=USU');
 
       final response = await http.post(
         url,
@@ -15265,10 +15553,10 @@ Future<void> _atualizarFacialGlobal(
           convidado['condominio_id'] ?? int.tryParse(condominioId) ?? 0,
       'id': convidado['reservaconvidado_id'] ?? convidado['sequencia'] ?? 0,
       'tiporegra': 459,
+      'tipocomando': 2076,
       'tipoequipamento_id': 1126,
     };
-
-    final url = Uri.parse('${ApiConfig.gateUrl}/dispositivoatualizacao');
+    final url = Uri.parse('${ApiConfig.gateUrl}/controleatualizacaoins');
     final response = await http.post(
       url,
       headers: {

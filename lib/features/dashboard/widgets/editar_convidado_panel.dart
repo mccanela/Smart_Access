@@ -251,7 +251,7 @@ class _EditarConvidadoPanelState extends State<_EditarConvidadoPanel> {
       }
 
       final url =
-          Uri.parse('https://socialh.conectcon.net.br/pt-br/convidadoupd');
+          Uri.parse('https://social.conectcon.net.br/pt-br/convidadoupd');
 
       final payload = {
         "reserva_id": int.tryParse(widget.reservaId) ?? 0,
@@ -431,41 +431,20 @@ class _EditarConvidadoPanelState extends State<_EditarConvidadoPanel> {
                         const SizedBox(height: 16),
                         Builder(
                           builder: (context) {
-                            print(
-                                'ðŸ”„ Renderizando foto - _fotoBase64: ${_fotoBase64 != null ? 'Sim (${_fotoBase64!.length} chars)' : 'Ná£o'}, _fotoConvidadoApi: ${_fotoConvidadoApi != null ? 'Sim (${_fotoConvidadoApi!.length} chars)' : 'Ná£o'}');
-                            print(
-                                'ðŸ“Š Estado atual: _fotoBase64 starts with: ${_fotoBase64?.substring(0, 20) ?? 'null'}');
-                            print(
-                                'ðŸ“Š Estado atual: _fotoConvidadoApi starts with: ${_fotoConvidadoApi?.substring(0, 20) ?? 'null'}');
-
                             if (_fotoBase64 != null) {
-                              print('ðŸŽ¯ Exibindo _fotoBase64');
                               try {
                                 // Verificar se tem vírgula (data URL completo) ou não
                                 final hasComma = _fotoBase64!.contains(',');
-                                print(
-                                    'ðŸ“Š Foto tem vírgula (data URL): $hasComma');
-
                                 final base64Data = hasComma
                                     ? _fotoBase64!.split(',').last
                                     : _fotoBase64!;
-                                print(
-                                    'ðŸ“Š Base64 data length: ${base64Data.length}');
-                                print(
-                                    'ðŸ“Š Base64 data starts with: ${base64Data.substring(0, min(20, base64Data.length))}');
 
                                 final decodedBytes = base64Decode(base64Data);
-                                print(
-                                    'âœ… Foto decodificada com sucesso! ${decodedBytes.length} bytes');
 
                                 // Verificar se os bytes parecem válidos (PNG header: 89 50 4E 47)
                                 if (decodedBytes.length > 8) {
                                   final header = decodedBytes.sublist(
                                       0, min(8, decodedBytes.length));
-                                  print(
-                                      'ðŸ” PNG Header: ${header.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ')}');
-                                  print(
-                                      'ðŸ“Š á‰ PNG válido: ${header[0] == 0x89 && header[1] == 0x50}');
                                 }
 
                                 return Container(
@@ -501,23 +480,11 @@ class _EditarConvidadoPanelState extends State<_EditarConvidadoPanel> {
                                 );
                               }
                             } else if (_fotoConvidadoApi != null) {
-                              print('ðŸŽ¯ Exibindo _fotoConvidadoApi');
-                              print(
-                                  'ðŸ“¸ Tentando decodificar _fotoConvidadoApi (comprimento: ${_fotoConvidadoApi!.length})');
-                              print(
-                                  'ðŸ“¸ Primeiros 50 caracteres: ${_fotoConvidadoApi!.substring(0, _fotoConvidadoApi!.length > 50 ? 50 : _fotoConvidadoApi!.length)}');
-
                               try {
-                                print('ðŸ”§ Decodificando base64...');
                                 final decodedBytes =
                                     base64Decode(_fotoConvidadoApi!);
-                                print(
-                                    'âœ… Decodificaçao bem-sucedida! Bytes: ${decodedBytes.length}');
 
-                                print('ðŸŽ¨ Criando MemoryImage...');
                                 final memoryImage = MemoryImage(decodedBytes);
-                                print('âœ… MemoryImage criado com sucesso');
-
                                 return Container(
                                   width: 120,
                                   height: 120,

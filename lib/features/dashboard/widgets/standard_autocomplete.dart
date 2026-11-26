@@ -13,6 +13,7 @@ Widget buildStandardAutocomplete<T extends Object>({
   required BoxConstraints constraints,
   IconData? prefixIcon,
   TextEditingController? controller,
+  int? maxLength,
 }) {
   return RawAutocomplete<T>(
     key: key,
@@ -54,6 +55,7 @@ Widget buildStandardAutocomplete<T extends Object>({
             controller: textEditingController,
             focusNode: focusNode,
             labelText: labelText,
+            maxLength: maxLength,
             decoration:
                 inputDecorationPadrao(context, labelText: labelText).copyWith(
               prefixIcon:

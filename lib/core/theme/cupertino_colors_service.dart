@@ -16,7 +16,7 @@ class CupertinoColorsService {
       (CupertinoColors.systemPurple as CupertinoDynamicColor).highContrastColor;
 
   static Color tabBar4 =
-      (CupertinoColors.systemOrange as CupertinoDynamicColor).highContrastColor;
+      (CupertinoColors.systemIndigo as CupertinoDynamicColor).highContrastColor;
 
   // ---------------------------------------------------------
   // CORES DE AÇÃO (Usadas em botões, links e interações)

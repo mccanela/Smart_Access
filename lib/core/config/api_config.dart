@@ -13,8 +13,8 @@ class ApiConfig {
   static String get baseUrl {
     final language = AppLocalizations.currentLanguage;
     return language == 'en'
-        ? 'https://socialh.conectcon.net.br/en'
-        : 'https://socialh.conectcon.net.br/pt-br';
+        ? 'https://social.conectcon.net.br/en'
+        : 'https://social.conectcon.net.br/pt-br';
   }
 
   static String get gateUrl {
@@ -27,8 +27,8 @@ class ApiConfig {
   static String get socialhUrl {
     final language = AppLocalizations.currentLanguage;
     return language == 'en'
-        ? 'https://socialh.conectcon.net.br/en'
-        : 'https://socialh.conectcon.net.br/pt-br';
+        ? 'https://social.conectcon.net.br/en'
+        : 'https://social.conectcon.net.br/pt-br';
   }
 
   // Mapa de endpoints organizados por módulo
@@ -51,11 +51,10 @@ class ApiConfig {
         'condominio': '$socialhUrl/condominio',
         'corpoDiretivo': '$baseUrl/corpodiretivolist',
         'param': '$socialhUrl/condominioparam',
-        'equipamentolist': '$gateUrl/equipamentolist',
         'encriptcns': '$socialhUrl/encriptcns',
         'CondominioGeoPosicao': '$socialhUrl/CondominioGeoPosicao',
-        'espacosociallist': '$socialhUrl/espacosociallist',
         'agenda': '$socialhUrl/CondominioAgenda',
+        'espacosociallist': '$socialhUrl/espacosociallist',
       },
       'ramais': {
         'lista': '$socialhUrl/ramaislist',
@@ -107,6 +106,8 @@ class ApiConfig {
       },
       'equipamento': {
         'equipamentoregralist': '$gateUrl/equipamentoregralist',
+        'controleatualizacaoIns': '$gateUrl/controleatualizacaoIns',
+        'equipamentolist': '$gateUrl/equipamentolist',
       },
       'alertas': {
         'categorias': '$gateUrl/listas',

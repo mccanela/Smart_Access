@@ -641,7 +641,7 @@ class _CondominioModalState extends State<CondominioModal>
       final headers = await ApiConfig.getDefaultHeaders();
 
       final response = await http.post(
-        Uri.parse('https://socialh.conectcon.net.br/pt-br/avisolist'),
+        Uri.parse('https://social.conectcon.net.br/pt-br/avisolist'),
         headers: headers,
         body: jsonEncode({'condominio_id': condominioId}),
       );
@@ -783,7 +783,7 @@ class _CondominioModalState extends State<CondominioModal>
   final List<Map<String, dynamic>> _tabsInfo = [
     {
       'icon': Icons.calendar_month_outlined,
-      'key': 'agenda',
+      'key': 'Agenda',
       'label': 'Agenda do condomínio'
     },
     {'icon': Icons.location_on_outlined, 'key': 'address', 'label': 'Endereço'},
@@ -1519,28 +1519,22 @@ class _CondominioModalState extends State<CondominioModal>
                                     Text(
                                       timeStr,
                                       style: TextStyle(
-                                        fontSize: 30,
+                                        fontSize: 28,
                                         color: isDark
-                                            ? Colors.white70
-                                            : Colors.black54,
+                                            ? Colors.white
+                                            : Colors.white,
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                     const SizedBox(width: 12),
-                                    Icon(Icons.calendar_month,
-                                        size: 14,
-                                        color: isDark
-                                            ? Colors.white70
-                                            : Colors.black54),
-                                    const SizedBox(width: 6),
                                     Expanded(
                                       child: Text(
                                         event['evento'] ?? 'Evento',
                                         style: TextStyle(
-                                          fontSize: 14,
+                                          fontSize: 24,
                                           color: isDark
                                               ? Colors.white
-                                              : Colors.black87,
+                                              : Colors.white,
                                         ),
                                       ),
                                     ),

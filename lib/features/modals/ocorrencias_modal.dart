@@ -16,6 +16,7 @@ import '../../shared/widgets/screen_header.dart';
 import '../../shared/widgets/facial_capture_modal.dart';
 import '../../shared/widgets/character_counter_field.dart';
 import '../../shared/widgets/inline_feedback.dart';
+import '../../core/services/equipamentos_api.dart'; // Ajuste o caminho conforme o seu projeto
 import '../../shared/widgets/inline_period_picker.dart';
 import '../../shared/widgets/inline_single_date_picker.dart';
 import '../dashboard/widgets/segmented_tab_bar.dart';
@@ -688,13 +689,229 @@ class _OcorrenciasScreenState extends State<OcorrenciasScreen> {
   final GlobalKey _registrarOcorrenciaKey = GlobalKey();
   String? _feedbackMessage;
   Color? _feedbackColor;
-
+  List<dynamic> _equipamentosList = [];
+  bool _loadingEquipamentos = false;
+  bool _loadingComando = false;
+  final Map<int, int> _estadoBolinhasEquipamento = {};
+  final Map<int, bool> _botaoAcionado = {};
   @override
   void initState() {
     super.initState();
 
     _carregarUnidades();
     _carregarHistorico();
+    _fetchEquipamentos();
+  }
+
+  Future<void> _fetchEquipamentos() async {
+    setState(() => _loadingEquipamentos = true);
+
+    try {
+      final equipamentos = await EquipamentosApi.listarEquipamentosBotoeira();
+      if (mounted) {
+        setState(() {
+          _equipamentosList = equipamentos;
+        });
+      }
+    } catch (e) {
+      // Erro silencioso na listagem para não travar a tela do porteiro
+      print('Erro ao carregar botoeiras: $e');
+    } finally {
+      if (mounted) setState(() => _loadingEquipamentos = false);
+    }
+  }
+
+  Future<void> _enviarComando(Map<String, dynamic> equipamento) async {
+    setState(() => _loadingComando = true);
+
+    try {
+      await EquipamentosApi.enviarComandoBotoeira(equipamento);
+      // Feedback visual nativo das bolinhas já tratará o sucesso na UI!
+    } catch (e) {
+      if (mounted) {
+        FeedbackUtils.showError(
+            context: context, title: 'Erro ao Acionar', message: e.toString());
+      }
+    } finally {
+      if (mounted) setState(() => _loadingComando = false);
+    }
+  }
+
+  Widget _buildBotoeirasPanel() {
+    if (_loadingEquipamentos) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_equipamentosList.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Symbols.router,
+                size: 48, color: getSecondaryTextColor(context)),
+            const SizedBox(height: 8),
+            Text(
+              'Nenhuma botoeira disponível',
+              style: TextStyle(
+                  color: getSecondaryTextColor(context), fontSize: 14),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.only(top: 8),
+      itemCount: _equipamentosList.length,
+      itemBuilder: (context, index) {
+        final equipamento = _equipamentosList[index];
+        final equipamentoId =
+            equipamento['id'] ?? equipamento['equipamento_id'] ?? index;
+        final nome = equipamento['nome']?.toString() ??
+            equipamento['descricao']?.toString() ??
+            'Equipamento ${index + 1}';
+
+        final estadoBolinhas = _estadoBolinhasEquipamento[equipamentoId] ?? 0;
+        final botaoAcionado = _botaoAcionado[equipamentoId] ?? false;
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: botaoAcionado
+                ? const Color(0xFF00C853).withValues(alpha: 0.1)
+                : getCardColor(context),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: botaoAcionado
+                  ? const Color(0xFF00C853)
+                  : getBorderColor(context),
+            ),
+          ),
+          child: Row(
+            children: [
+              // Indicadores (Duas Bolinhas)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: estadoBolinhas >= 1
+                          ? const Color(0xFF00C853)
+                          : Colors.transparent,
+                      border: Border.all(color: getBorderColor(context)),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: estadoBolinhas >= 2
+                          ? const Color(0xFF00C853)
+                          : Colors.transparent,
+                      border: Border.all(color: getBorderColor(context)),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 16),
+
+              // Nome do Equipamento
+              Expanded(
+                child: Text(
+                  nome,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: botaoAcionado
+                        ? const Color(0xFF00C853)
+                        : getTextColor(context),
+                  ),
+                ),
+              ),
+
+              // Ação (Botão de Acionar ou Check Verde)
+              botaoAcionado
+                  ? const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Acionado',
+                            style: TextStyle(
+                                color: Color(0xFF00C853),
+                                fontWeight: FontWeight.bold)),
+                        SizedBox(width: 8),
+                        Icon(Icons.check_circle,
+                            color: Color(0xFF00C853), size: 28),
+                      ],
+                    )
+                  : ElevatedButton.icon(
+                      onPressed: _loadingComando
+                          ? null
+                          : () {
+                              final estadoAtual =
+                                  _estadoBolinhasEquipamento[equipamentoId] ??
+                                      0;
+
+                              if (estadoAtual == 0) {
+                                // 👇 1º CLIQUE: Acende a primeira bolinha
+                                setState(() {
+                                  _estadoBolinhasEquipamento[equipamentoId] = 1;
+                                });
+
+                                // Inicia um "cronômetro" de 2 segundos.
+                                // Se não houver o 2º clique, a bolinha apaga (cancela a ação).
+                                Future.delayed(const Duration(seconds: 2), () {
+                                  if (mounted &&
+                                      _estadoBolinhasEquipamento[
+                                              equipamentoId] ==
+                                          1) {
+                                    setState(() {
+                                      _estadoBolinhasEquipamento[
+                                          equipamentoId] = 0;
+                                    });
+                                  }
+                                });
+                              } else if (estadoAtual == 1) {
+                                // 👇 2º CLIQUE: Acende a segunda bolinha e dispara a API!
+                                setState(() {
+                                  _estadoBolinhasEquipamento[equipamentoId] = 2;
+                                  _botaoAcionado[equipamentoId] = true;
+                                });
+
+                                _enviarComando(equipamento).then((_) {
+                                  // Reseta tudo 2 segundos após o comando ser enviado com sucesso
+                                  Future.delayed(const Duration(seconds: 2),
+                                      () {
+                                    if (mounted) {
+                                      setState(() {
+                                        _estadoBolinhasEquipamento[
+                                            equipamentoId] = 0;
+                                        _botaoAcionado[equipamentoId] = false;
+                                      });
+                                    }
+                                  });
+                                });
+                              }
+                            },
+                      icon: const Icon(Symbols.settings_remote),
+                      label: const Text('Clique 2x'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: CupertinoColorsService.tabBar4,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -787,31 +1004,32 @@ class _OcorrenciasScreenState extends State<OcorrenciasScreen> {
       child: Column(
         children: [
           SegmentedTabBar(
-            labels: const ['Ocorrência', 'Histórico'],
+            // 👇 1. Adicionada a aba 'Botoeira' no início
+            labels: const ['Botoeiras', 'Ocorrência', 'Histórico'],
             tooltips: const [
+              'Abrir portões via botoeira',
               'Registrar nova ocorrência',
               'Histórico de ocorrências',
             ],
             selected: _tabOcorrencias,
             hasFocus: widget.hasFocus,
-            // 👇 ADICIONE A PROPRIEDADE BADGES AQUI 👇
             badges: {
-              1: _historicoOcorrencias
-                  .length, // Substitua pelo nome real da sua lista
+              // 👇 2. O índice do histórico mudou de 1 para 2!
+              2: _historicoOcorrencias.length,
             },
             onChanged: (i) {
-              widget
-                  .onFocusRequested(); // <--- AVISA O DASHBOARD QUE FOI CLICADO
+              widget.onFocusRequested();
               setState(() => _tabOcorrencias = i);
             },
             color: CupertinoColorsService.tabBar4,
           ),
           const SizedBox(height: 10),
           Expanded(
-            // Apenas aplica o Padding por fora, deixando o scroll para cada painel
             child: _tabOcorrencias == 0
-                ? SingleChildScrollView(child: _buildNovaOcorrenciaPanel())
-                : _buildHistoricoPanel(), // Se esse for um ListView, ele faz o próprio scroll
+                ? _buildBotoeirasPanel() // 👇 LISTA DE CARDS DAS BOTOEIRAS AQUI
+                : _tabOcorrencias == 1
+                    ? SingleChildScrollView(child: _buildNovaOcorrenciaPanel())
+                    : _buildHistoricoPanel(),
           ),
         ],
       ),
@@ -822,7 +1040,8 @@ class _OcorrenciasScreenState extends State<OcorrenciasScreen> {
     return FilterTab(
       title:
           'Nova Ocorrência', // Você pode mudar para 'Filtros de Ocorrência' se preferir
-      themeColor: const Color(0xFFF59E0B), // Amarelo da aba Ocorrências
+      themeColor:
+          CupertinoColorsService.systemCyan, // Amarelo da aba Ocorrências
       icon: Icons.tune,
       initiallyExpanded: true,
       content: Column(
@@ -1100,7 +1319,8 @@ class _OcorrenciasScreenState extends State<OcorrenciasScreen> {
       children: [
         FilterTab(
           title: 'Filtros de Histórico',
-          themeColor: const Color(0xFFF59E0B), // Amarelo da aba Ocorrências
+          themeColor:
+              CupertinoColorsService.systemCyan, // Amarelo da aba Ocorrências
           icon: Icons.tune,
           initiallyExpanded: false,
           content: Column(
@@ -1375,9 +1595,9 @@ class _OcorrenciasScreenState extends State<OcorrenciasScreen> {
               children: [
                 Text(date,
                     style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: getSecondaryTextColor(context),
-                        fontWeight: FontWeight.w500)),
+                        fontWeight: FontWeight.w600)),
                 const SizedBox(height: 10),
                 Text(title,
                     style: TextStyle(

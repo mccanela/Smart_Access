@@ -44,6 +44,18 @@ class _EditarConvidadoModalState extends State<EditarConvidadoModal> {
 
   String? _fotoRostoEntrada;
   bool _isLoading = false;
+  bool _atualizandoEquipamento = false;
+
+  bool _temFoto = false; // 👈 NOVA VARIÁVEL AQUI
+  /// Envia a facial do convidado para os equipamentos (dispositivoatualizacao).
+  Future<void> _atualizarEquipamento() async {
+    setState(() => _atualizandoEquipamento = true);
+    try {
+      await _atualizarFacialGlobal(widget.convidado, context);
+    } finally {
+      if (mounted) setState(() => _atualizandoEquipamento = false);
+    }
+  }
 
   bool _isErrorsalvar = false;
   String? _mensagemSalvar;
@@ -100,10 +112,28 @@ class _EditarConvidadoModalState extends State<EditarConvidadoModal> {
 
     _fotoRostoEntrada = c['link_foto']?.toString() ?? c['foto']?.toString();
 
-    // 👇 Removido o sinal de exclamação usando interpolação segura
     print(' _fotoRostoEntrada WIDGET.CONVIDADO $_fotoRostoEntrada');
 
     if (_fotoRostoEntrada == 'null') _fotoRostoEntrada = null;
+    if (_fotoRostoEntrada == 'MHg4OQ==') _fotoRostoEntrada = null;
+
+    // 👇 VALIDAÇÃO MOVIDA PARA CÁ (Roda apenas 1 vez ao abrir a tela)
+    if (_fotoRostoEntrada != null && _fotoRostoEntrada!.isNotEmpty) {
+      if (_fotoRostoEntrada!.startsWith('http')) {
+        Utilities.verificarLinkFotoAtivo(_fotoRostoEntrada!).then((isAtivo) {
+          if (mounted) {
+            setState(() {
+              _temFoto = isAtivo;
+              if (!isAtivo) {
+                _fotoRostoEntrada = null;
+              }
+            });
+          }
+        });
+      } else {
+        _temFoto = true;
+      }
+    }
   }
 
   @override
@@ -146,6 +176,8 @@ class _EditarConvidadoModalState extends State<EditarConvidadoModal> {
             // Modal de Captura
             Center(
               child: FacialCaptureModal(
+                reservaConvidadoId: int.tryParse(
+                    widget.convidado['reservaconvidado_id']?.toString() ?? ''),
                 // Interceptamos o clique de fechar (X)
                 onClose: () {
                   overlayEntry.remove();
@@ -224,6 +256,10 @@ class _EditarConvidadoModalState extends State<EditarConvidadoModal> {
     dados['modelo'] = _modeloController.text.trim();
     dados['placa'] = _placaController.text.trim();
     dados['observacao'] = _obsController.text.trim();
+
+    if (_fotoRostoEntrada == 'MHg4OQ==') {
+      _fotoRostoEntrada = null;
+    }
     dados['foto'] = _fotoRostoEntrada;
 
     if (_selectedMarca != null) dados['marca_id'] = _selectedMarca!['id'];
@@ -321,26 +357,28 @@ class _EditarConvidadoModalState extends State<EditarConvidadoModal> {
                             color: Colors.grey, size: 60),
                   ),
                   const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: _tirarFotoRosto,
-                      icon: const Icon(Icons.camera_alt_outlined, size: 16),
-                      label: const Text('Capturar',
-                          style: TextStyle(fontSize: 13)),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: isDark
+                  Align(
+                    alignment: Alignment.center,
+                    child: TransparentIconGroup([
+                      IconActionData(
+                        icon: Icons.camera_alt_outlined,
+                        tooltip: 'Capturar',
+                        color: isDark
                             ? Colors.blue.shade300
                             : Colors.blue.shade700,
-                        side: BorderSide(
-                            color: isDark
-                                ? Colors.blue.shade300
-                                : Colors.blue.shade700),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                        onPressed: _tirarFotoRosto,
                       ),
-                    ),
+                      if (_temFoto && !isNovo)
+                        IconActionData(
+                          icon: Icons.sync,
+                          tooltip: 'Atualizar Equipamento',
+                          color: Colors.teal,
+                          isLoading: _atualizandoEquipamento,
+                          onPressed: _atualizandoEquipamento
+                              ? null
+                              : _atualizarEquipamento,
+                        ),
+                    ]),
                   ),
                 ],
               ),

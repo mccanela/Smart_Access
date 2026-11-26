@@ -173,6 +173,7 @@ class SegmentedTabBar extends StatelessWidget {
       if (l.contains('saída') || l.contains('saidas')) return Icons.logout;
       if (l.contains('passagens')) return Icons.directions_walk;
       if (l.contains('agendamentos')) return Icons.calendar_today;
+      if (l.contains('histórico')) return Icons.history;
       if (l.contains('avulso')) return Icons.badge;
       if (l.contains('unidade') || l.contains('unidades'))
         return Icons.business;
@@ -181,6 +182,8 @@ class SegmentedTabBar extends StatelessWidget {
       if (l.contains('vagas')) return Symbols.garage;
       if (l.contains('encomendas')) return Symbols.package_2;
       if (l.contains('entregar')) return Symbols.hand_package;
+      if (l.contains('botoeiras')) return Icons.lock_open;
+
       if (l.contains('ocorrencia') ||
           l.contains('ocorrência') ||
           l == 'histórico') {

@@ -41,6 +41,8 @@ class FacialCaptureModal extends StatefulWidget {
   final bool semEnquadramento;
   final Function(String)? onCapture;
   final VoidCallback? onClose;
+  final int? pessoaCadastroId;
+  final int? reservaConvidadoId;
 
   const FacialCaptureModal({
     super.key,
@@ -51,6 +53,8 @@ class FacialCaptureModal extends StatefulWidget {
     this.semEnquadramento = false,
     this.onCapture,
     this.onClose,
+    this.pessoaCadastroId,
+    this.reservaConvidadoId,
   });
 
   @override
@@ -309,7 +313,11 @@ class _FacialCaptureModalState extends State<FacialCaptureModal> {
       );
 
       // Chama a API passando o ID do leitor selecionado
-      await EquipamentosApi.dispararAtualizacaoIns(_selectedFonte!);
+      await EquipamentosApi.dispararAtualizacaoIns(
+        _selectedFonte!,
+        pessoaCadastroId: widget.pessoaCadastroId,
+        reservaConvidadoId: widget.reservaConvidadoId,
+      );
 
       if (_mounted) Navigator.of(context).pop(); // Fecha o loading
 
@@ -755,15 +763,15 @@ class _FacialCaptureModalState extends State<FacialCaptureModal> {
           Icon(Icons.wifi_tethering, size: 64, color: Colors.blue.shade400),
           const SizedBox(height: 16),
           Text(
-            'Equipamento Selecionado:\n${equip?['leitor_ds'] ?? 'Desconhecido'}',
+            'Equipamento Selecionado:\n${equip?['leitor_ds'] ?? ''}',
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 24),
           ElevatedButton.icon(
             onPressed: _dispararAtualizacaoIns,
-            icon: const Icon(Icons.send),
-            label: const Text('Disparar Atualização'),
+            icon: const Icon(Icons.linked_camera),
+            label: const Text('Capturar Foto'),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.blue,
               foregroundColor: Colors.white,

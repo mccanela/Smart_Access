@@ -1,6 +1,19 @@
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http; // 👈 Necessário para a requisição HTTP
 
 class Utilities {
+  // 👇 NOVA FUNÇÃO ADICIONADA AQUI
+  static Future<bool> verificarLinkFotoAtivo(String url) async {
+    try {
+      // Usa HEAD para não baixar o arquivo inteiro, apenas checar o status
+      final response = await http.head(Uri.parse(url));
+      return response.statusCode == 200;
+    } catch (e) {
+      // Em caso de link inválido, malformado ou erro de rede
+      return false;
+    }
+  }
+
   static String removerPontuacao(String texto) {
     // A expressão r'[.,/\-]' agora procura por ponto, vírgula, barra ou traço
     return texto.replaceAll(RegExp(r'[.,/\-]'), '');
@@ -72,7 +85,6 @@ class Utilities {
     if (secondPart.isEmpty) return firstName;
 
     return name;
-    //return '$firstName ${secondPart[0]}.';
   }
 
   static String maskDocument(String documento) {

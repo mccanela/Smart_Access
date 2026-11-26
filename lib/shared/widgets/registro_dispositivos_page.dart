@@ -2856,11 +2856,10 @@ class _RegistroDispositivosPageState extends State<RegistroDispositivosPage> {
       // O tipoequipamento_id deve ser o dispositivo_Id da tag (101 = Sem Parar, 100 = Tag Control ID, 6 = Tag Nice, etc.)
       final payload = {
         'condominio_id': int.tryParse(condominioId) ?? 0,
-        'id': usuarioserialId, // serealid
+        'id': usuarioserialId,
         'tiporegra': 0,
-        'tipoequipamento_id':
-            dispositivoId, // dispositivo_Id da tag (101, 100, 6, etc.)
-        'acao_flg': 'I', // fixo
+        'tipocomando': 2076,
+        'tipoequipamento_id': 1126,
       };
 
       _addLog(
